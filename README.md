@@ -17,25 +17,27 @@ the module:
 - finds the transition table in each log file
 - computes excitation energy as `Ef - E_ground`
 - extracts the backward transition-strength column as `B(GT)<-`
+- extracts the daughter-state `2xJf` value from the first log-table column
 - merges and sorts all rows by excitation energy
 
 ## Returned Data
 
-The main function returns a `Matrix{Float64}` with 2 columns:
+The main function returns a `Matrix{Float64}` with 3 columns:
 
 - column 1: excitation energy
 - column 2: `B(GT)<-`
+- column 3: twice the daughter-state spin (`2xJf`)
 
 So the result looks like:
 
 ```julia
-N x 2 Matrix{Float64}
+N x 3 Matrix{Float64}
 ```
 
 where each row is:
 
 ```julia
-[excitation_energy  b_gt_back]
+[excitation_energy  b_gt_back  daughter_twice_spin]
 ```
 
 ## Loading The Module
@@ -111,13 +113,13 @@ pairs = extract_bgt_pairs(
 This returns:
 
 ```julia
-Vector{Tuple{Float64, Float64}}
+Vector{Tuple{Float64, Float64, Float64}}
 ```
 
 where each tuple is:
 
 ```julia
-(excitation_energy, b_gt_back)
+(excitation_energy, b_gt_back, daughter_twice_spin)
 ```
 
 ## Basic Example
