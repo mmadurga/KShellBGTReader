@@ -3,7 +3,7 @@ module KShellBGTReader
 export extract_bgt, extract_bgt_pairs
 
 const SUMMARY_ENERGY_RE = r"^\s*1\s+\S+\s+\S+\s+\S+\s+\S+\s+(-?\d+(?:\.\d+)?)"
-const LOG_ROW_RE = r"^\s*(\d+)\(\s*\d+\)\s+(-?\d+(?:\.\d+)?)\s+\d+\(\s*\d+\)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*$"
+const LOG_ROW_RE = r"^\s*(\d+)\(\s*\d+\)\s+(-?\d+\.\d{3})\s*\d+\(\s*\d+\)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*$"
 
 function parse_ground_state_energy(summary_file::AbstractString)::Float64
     for line in eachline(summary_file)
