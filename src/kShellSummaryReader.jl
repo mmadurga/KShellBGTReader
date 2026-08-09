@@ -18,6 +18,14 @@ function extract_summary(summary_file::AbstractString)::Matrix{Float64}
 
         level = tryparse(Int, fields[1])
         spin = tryparse(Float64, fields[2])
+        if spin === nothing && occursin('/', fields[2])
+            numerator, denominator = split(fields[2], '/', limit=2)
+            numerator_value = tryparse(Float64, numerator)
+            denominator_value = tryparse(Float64, denominator)
+            if numerator_value !== nothing && denominator_value !== nothing && denominator_value != 0
+                spin = numerator_value / denominator_value
+            end
+        end
         level === nothing && continue
         spin === nothing && continue
 

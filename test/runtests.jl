@@ -26,6 +26,12 @@ end
 
         @test extract_summary(summary) ≈ [0.000 0.0 1.0; 0.750 3.0 -1.0]
     end
+
+    levels = extract_summary(joinpath(@__DIR__, "..", "data", "summary_Al39_sdpf-m.txt"))
+    @test size(levels) == (56, 3)
+    @test levels[1, :] ≈ [0.000, 2.5, 1.0]
+    @test levels[24, :] ≈ [2.982, 5.5, -1.0]
+    @test levels[56, :] ≈ [4.916, 6.5, -1.0]
 end
 
 @testset "KSHELL transition row parsing" begin
