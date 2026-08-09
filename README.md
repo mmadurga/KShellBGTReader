@@ -17,27 +17,29 @@ the module:
 - finds the transition table in each log file
 - computes excitation energy as `Ef - E_ground`
 - extracts the backward transition-strength column as `B(GT)<-`
-- extracts the daughter-state `2xJf` value from the first log-table column
+- extracts the daughter-state spin (`2xJf / 2`) from the first log-table column
+- extracts the daughter-state parity from the GT transition heading
 - merges and sorts all rows by excitation energy
 
 ## Returned Data
 
-The main function returns a `Matrix{Float64}` with 3 columns:
+The main function returns a `Matrix{Float64}` with 4 columns:
 
 - column 1: excitation energy
 - column 2: `B(GT)<-`
-- column 3: twice the daughter-state spin (`2xJf`)
+- column 3: daughter-state spin (`Jf`)
+- column 4: daughter-state parity (`+1` or `-1`)
 
 So the result looks like:
 
 ```julia
-N x 3 Matrix{Float64}
+N x 4 Matrix{Float64}
 ```
 
 where each row is:
 
 ```julia
-[excitation_energy  b_gt_back  daughter_twice_spin]
+[excitation_energy  b_gt_back  daughter_spin  daughter_parity]
 ```
 
 ## Loading The Module
@@ -48,6 +50,31 @@ From the project root in Julia:
 include("src/KShellBGTReader.jl")
 using .KShellBGTReader
 ```
+
+## Reading Summary Levels
+
+The [src/kShellSummaryReader.jl](src/kShellSummaryReader.jl) module parses the
+energy-level table in a KSHELL summary file. Load it with:
+
+```julia
+include("src/kShellSummaryReader.jl")
+using .KShellSummaryReader
+```
+
+Call `extract_summary` with the summary-file path:
+
+```julia
+levels = extract_summary("data/summary_Cd130_jj66_n3lovlowk-4hw.txt")
+```
+
+The result is an `N x 3 Matrix{Float64}`. Each row contains:
+
+```julia
+[excitation_energy  spin  parity]
+```
+
+The excitation energy is in MeV, and parity symbols are converted from `+` to
+`+1.0` and from `-` to `-1.0`.
 
 ## Main Function
 

@@ -4,6 +4,7 @@ export extract_bgt, extract_bgt_pairs
 
 const SUMMARY_ENERGY_RE = r"^\s*1\s+\S+\s+\S+\s+\S+\s+\S+\s+(-?\d+(?:\.\d+)?)"
 const LOG_ROW_RE = r"^\s*(\d+)\(\s*\d+\)\s+(-?\d+\.\d{3})\s*\d+\(\s*\d+\)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*$"
+const GT_HEADING_RE = r"parity\s+([+-]?\d+)\s+[+-]?\d+"
 
 function parse_ground_state_energy(summary_file::AbstractString)::Float64
     for line in eachline(summary_file)
@@ -17,10 +18,17 @@ function parse_ground_state_energy(summary_file::AbstractString)::Float64
 end
 
 function parse_log_rows(log_file::AbstractString, ground_state_energy::Float64)
-    rows = Tuple{Float64, Float64, Float64}[]
+    rows = Tuple{Float64, Float64, Float64, Float64}[]
     in_table = false
+    daughter_parity = nothing
 
     for line in eachline(log_file)
+        if !in_table
+            heading_match = match(GT_HEADING_RE, line)
+            if heading_match !== nothing
+                daughter_parity = parse(Int, heading_match.captures[1]) == 1 ? 1.0 : -1.0
+            end
+        end
         if occursin("B(EM)<-", line)
             in_table = true
             continue
@@ -30,10 +38,11 @@ function parse_log_rows(log_file::AbstractString, ground_state_energy::Float64)
         match_result = match(LOG_ROW_RE, line)
         match_result === nothing && continue
 
-        daughter_twice_spin = parse(Float64, match_result.captures[1])
+        daughter_spin = parse(Float64, match_result.captures[1]) / 2
         ef = parse(Float64, match_result.captures[2])
         b_gt_back = parse(Float64, match_result.captures[7])
-        push!(rows, (ef - ground_state_energy, b_gt_back, daughter_twice_spin))
+        daughter_parity === nothing && throw(ArgumentError("Could not find GT transition heading in $(basename(log_file))."))
+        push!(rows, (ef - ground_state_energy, b_gt_back, daughter_spin, daughter_parity))
     end
 
     isempty(rows) && throw(ArgumentError("Could not find transition rows in $(basename(log_file))."))
@@ -82,7 +91,7 @@ function extract_bgt_pairs(
     normalized_logs = normalize_log_files(log_files)
     ground_state_energy = parse_ground_state_energy(summary_file)
 
-    rows = Tuple{Float64, Float64, Float64}[]
+    rows = Tuple{Float64, Float64, Float64, Float64}[]
     for log_file in normalized_logs
         append!(rows, parse_log_rows(log_file, ground_state_energy))
     end
@@ -103,12 +112,13 @@ function extract_bgt(
     summary_file::AbstractString,
 )::Matrix{Float64}
     rows = extract_bgt_pairs(log_files, summary_file)
-    output = Matrix{Float64}(undef, length(rows), 3)
+    output = Matrix{Float64}(undef, length(rows), 4)
 
-    for (index, (excitation_energy, b_gt_back, daughter_twice_spin)) in enumerate(rows)
+    for (index, (excitation_energy, b_gt_back, daughter_spin, daughter_parity)) in enumerate(rows)
         output[index, 1] = excitation_energy
         output[index, 2] = b_gt_back
-        output[index, 3] = daughter_twice_spin
+        output[index, 3] = daughter_spin
+        output[index, 4] = daughter_parity
     end
 
     return output
